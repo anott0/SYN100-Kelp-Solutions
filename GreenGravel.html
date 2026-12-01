@@ -3,250 +3,688 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Green Gravel Kelp Restoration</title>
+<title>Green Gravel vs. Traditional Kelp Outplanting</title>
 <style>
   :root {
-    --bg: #081826;
-    --panel: #0f2537;
-    --border: #1e425e;
-    --text: #e6f4f1;
-    --muted: #8ab4c9;
+    --bg: #08121a;
+    --card: #0f1d28;
+    --panel: #152634;
+    --border: #233b4e;
+    --text: #f0f7fa;
+    --muted: #8ea4b5;
     --accent: #2dd4bf;
+    --green: #4ade80;
+    --warn: #f59e0b;
+    --danger: #f43f5e;
   }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+    padding: 12px; gap: 10px;
   }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
-  }
-  .title-group h1 { margin: 0; font-size: 16px; font-weight: 700; color: var(--accent); }
-  .title-group p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-  .metrics { display: flex; gap: 20px; }
-  .metric { text-align: right; }
-  .metric span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; }
-  .metric strong { font-size: 18px; color: var(--text); }
 
-  #viewport { position: relative; flex: 1; width: 100%; overflow: hidden; }
+  .viewport-card {
+    position: relative; background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; flex: 1; min-height: 240px;
+  }
   canvas { display: block; width: 100%; height: 100%; }
 
-  footer {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 20px; background: var(--panel); border-top: 1px solid var(--border);
+  .status-header {
+    position: absolute; top: 14px; left: 18px; pointer-events: none;
+    max-width: 55%;
   }
-  .actions { display: flex; gap: 10px; }
-  .btn {
-    padding: 8px 14px; font-size: 12px; font-weight: 600; border-radius: 6px;
-    cursor: pointer; border: 1px solid var(--accent); background: #14344d; color: var(--text);
-    transition: 0.15s;
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 3px;
   }
-  .btn:hover { background: var(--accent); color: #042f2e; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px var(--accent); transition: 0.3s;
+  }
+  .status-header h1 { margin: 0; font-size: 17px; font-weight: 700; color: #fff; }
+  .status-header p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+
+  .method-tag {
+    position: absolute; top: 14px; right: 16px;
+    background: rgba(11, 22, 31, 0.9); border: 1px solid var(--border);
+    border-radius: 10px; padding: 7px 12px; text-align: right;
+    backdrop-filter: blur(6px);
+  }
+  .method-tag span {
+    display: block; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--muted);
+  }
+  .method-tag strong { font-size: 12px; color: var(--accent); }
+
+  /* Metrics Row */
+  .metrics-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  .metric-box {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; text-align: center;
+  }
+  .metric-box span {
+    display: block; font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); margin-bottom: 2px;
+  }
+  .metric-box strong { font-size: 15px; font-weight: 700; color: #fff; }
+
+  /* Controls Card */
+  .controls-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 14px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .method-buttons {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .method-btn {
+    background: #0b1722; border: 1.5px solid var(--border); border-radius: 9px;
+    padding: 8px 10px; text-align: left; cursor: pointer; transition: 0.15s;
+    color: var(--text);
+  }
+  .method-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .method-btn.active {
+    border-color: var(--accent); background: rgba(45, 212, 191, 0.12);
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.18);
+  }
+  .method-btn.warn-btn.active {
+    border-color: var(--warn); background: rgba(245, 158, 11, 0.12);
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.18);
+  }
+  .method-btn small {
+    display: block; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px;
+  }
+  .method-btn.warn-btn small { color: #fcd34d; }
+  .method-btn.teal-btn small { color: var(--accent); }
+  .method-btn.green-btn small { color: var(--green); }
+  .method-btn strong { display: block; font-size: 12.5px; color: #fff; }
+  .method-btn span { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  .bottom-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .wave-btn {
+    padding: 6px 12px; font-size: 11px; font-weight: 600; border-radius: 6px;
+    cursor: pointer; border: 1px solid rgba(244, 63, 94, 0.55);
+    background: rgba(244, 63, 94, 0.12); color: #fda4af; transition: 0.15s;
+  }
+  .wave-btn:hover { background: rgba(244, 63, 94, 0.25); border-color: var(--danger); }
   .reset-btn {
-    padding: 8px 14px; background: transparent; color: var(--muted);
-    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 12px;
+    padding: 6px 12px; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 11px;
   }
-  .reset-btn:hover { color: var(--text); border-color: var(--text); }
+  .reset-btn:hover { color: #fff; border-color: #fff; }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="title-group">
-    <h1>Green Gravel Seeding (Diver Deployment)</h1>
-    <p>Deploy divers to scatter sporophyte-seeded rocks across barren seabed</p>
-  </div>
-  <div class="metrics">
-    <div class="metric">
-      <span>Seeded Rocks</span>
-      <strong id="rockCount" style="color: #2dd4bf;">0</strong>
-    </div>
-    <div class="metric">
-      <span>Forest Coverage</span>
-      <strong id="covVal" style="color: #2dd4bf;">0%</strong>
-    </div>
-  </div>
-</header>
-
-<div id="viewport">
+<div class="viewport-card">
   <canvas id="ocean"></canvas>
+
+  <div class="status-header">
+    <div class="status-pill"><span class="status-dot" id="statusDot"></span> RESTORATION DEPLOYMENT COMPARISON</div>
+    <h1 id="headline">Select a Kelp Seeding Method Below</h1>
+    <p id="subtext">Compare traditional scuba outplanting against diver-placed and surface-scattered Green Gravel</p>
+  </div>
+
+  <div class="method-tag">
+    <span>Active Technique</span>
+    <strong id="activeMethodLabel">Degraded Turf Reef (Baseline)</strong>
+  </div>
 </div>
 
-<footer>
-  <div class="actions">
-    <button class="btn" onclick="deployDiver()">Hire Restoration Diver (+10 Gravel)</button>
-    <button class="btn" onclick="boatDrop()">Surface Boat Scatter (+20 Gravel)</button>
+<div class="metrics-bar">
+  <div class="metric-box">
+    <span>Reef Coverage</span>
+    <strong id="coverageMetric" style="color: #4ade80;">0%</strong>
   </div>
-  <button class="reset-btn" onclick="resetSeabed()">Reset Barren Seabed</button>
-</footer>
+  <div class="metric-box">
+    <span>Est. Cost / m²</span>
+    <strong id="costMetric">—</strong>
+  </div>
+  <div class="metric-box">
+    <span>Diver Labor Needed</span>
+    <strong id="laborMetric">—</strong>
+  </div>
+  <div class="metric-box">
+    <span>Storm Retention</span>
+    <strong id="retentionMetric">—</strong>
+  </div>
+</div>
+
+<div class="controls-card">
+  <div class="method-buttons">
+    <button class="method-btn warn-btn" id="btnTrad" onclick="runTraditionalDiver()">
+      <small>1. Previous Method</small>
+      <strong>Diver Without Green Gravel</strong>
+      <span>Manual adult transplant; slow & storm-prone</span>
+    </button>
+
+    <button class="method-btn teal-btn" id="btnDiverGG" onclick="runDiverGreenGravel()">
+      <small>2. Diver + Green Gravel</small>
+      <strong>Diver-Placed Seeded Rocks</strong>
+      <span>High survival, but limited by SCUBA time</span>
+    </button>
+
+    <button class="method-btn green-btn" id="btnScatterGG" onclick="runSurfaceScatter()">
+      <small>3. Surface Scatter (Best Scale)</small>
+      <strong>Boat-Dropped Green Gravel</strong>
+      <span>~$6.75/m²; matches diver growth at mass scale</span>
+    </button>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="wave-btn" onclick="triggerStormSurge()">Test Wave & Storm Surge Impact</button>
+    <button class="reset-btn" onclick="resetReef()">Reset Reef</button>
+  </div>
+</div>
 
 <script>
   const canvas = document.getElementById('ocean');
   const ctx = canvas.getContext('2d');
-  let width, height;
-  let divers = [];
-  let rocks = [];
+  let width = 800, height = 400;
+
+  let nodes = [];     // Outplanted kelp sites on reef
+  let pebbles = [];   // Falling green gravel rocks
+  let divers = [];    // Animated scuba divers
+  let boat = null;    // Surface scattering boat
+  let bubbles = [];
   let time = 0;
+  let stormTimer = 0;
+  let activeMode = 'none';
+
+  const surfaceY = 44;
 
   function resize() {
-    width = canvas.width = canvas.parentElement.clientWidth;
-    height = canvas.height = canvas.parentElement.clientHeight;
+    width = canvas.width = canvas.parentElement.clientWidth || window.innerWidth;
+    height = canvas.height = canvas.parentElement.clientHeight || 340;
   }
   window.addEventListener('resize', resize);
 
-  function resetSeabed() {
-    divers = [];
-    rocks = [];
-    updateMetrics();
+  function setActiveButton(id) {
+    document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+    if (id) document.getElementById(id).classList.add('active');
   }
 
-  function deployDiver() {
+  function resetReef() {
+    nodes = [];
+    pebbles = [];
+    divers = [];
+    boat = null;
+    bubbles = [];
+    stormTimer = 0;
+    activeMode = 'none';
+    setActiveButton(null);
+
+    document.getElementById('headline').textContent = 'Select a Kelp Seeding Method Below';
+    document.getElementById('subtext').textContent = 'Compare traditional scuba outplanting against diver-placed and surface-scattered Green Gravel';
+    document.getElementById('activeMethodLabel').textContent = 'Degraded Turf Reef (Baseline)';
+    document.getElementById('statusDot').style.background = '#2dd4bf';
+
+    document.getElementById('costMetric').textContent = '—';
+    document.getElementById('laborMetric').textContent = '—';
+    document.getElementById('retentionMetric').textContent = '—';
+    updateCoverage();
+  }
+
+  // METHOD 1: Traditional Diver Outplanting (No Green Gravel)
+  function runTraditionalDiver() {
+    resetReef();
+    activeMode = 'traditional';
+    setActiveButton('btnTrad');
+
+    document.getElementById('headline').textContent = 'Traditional Diver Outplanting (No Green Gravel)';
+    document.getElementById('subtext').textContent = 'Labor-intensive anchoring yields low coverage and weak holdfast attachment in waves';
+    document.getElementById('activeMethodLabel').textContent = 'Manual Adult Transplant';
+    document.getElementById('statusDot').style.background = '#f59e0b';
+
+    document.getElementById('costMetric').textContent = '$45+ / m²';
+    document.getElementById('costMetric').style.color = '#f59e0b';
+    document.getElementById('laborMetric').textContent = 'Very High';
+    document.getElementById('laborMetric').style.color = '#f43f5e';
+    document.getElementById('retentionMetric').textContent = 'Low (32%)';
+    document.getElementById('retentionMetric').style.color = '#f43f5e';
+
+    // Only 4 slow spots across the reef
+    const spots = [0.22, 0.42, 0.62, 0.78].map(f => width * f);
     divers.push({
       x: -40,
-      y: height * (0.35 + Math.random() * 0.25),
-      speed: 2.6,
-      dropsLeft: 10,
-      dropTimer: 0
+      y: height * 0.45,
+      dir: 1,
+      speed: 2.1, // Slower because carrying bulky adult plants & anchors
+      spots: spots,
+      spotIndex: 0,
+      type: 'traditional',
+      workTimer: 0,
+      state: 'swimming'
     });
   }
 
-  function boatDrop() {
-    for (let i = 0; i < 20; i++) {
-      rocks.push({
-        x: 30 + Math.random() * (width - 60),
-        y: 20 + Math.random() * 40,
-        targetY: height - 26 - Math.random() * 6,
-        vy: 1.5 + Math.random(),
-        settled: false,
-        growth: 0,
-        maxH: height * (0.50 + Math.random() * 0.28),
-        phase: Math.random() * Math.PI * 2
-      });
-    }
-    updateMetrics();
+  // METHOD 2: Diver-Placed Green Gravel
+  function runDiverGreenGravel() {
+    resetReef();
+    activeMode = 'diver_gg';
+    setActiveButton('btnDiverGG');
+
+    document.getElementById('headline').textContent = 'Diver-Placed Green Gravel';
+    document.getElementById('subtext').textContent = 'Pre-seeded rocks anchor naturally with high survival, but SCUBA limits total area covered';
+    document.getElementById('activeMethodLabel').textContent = 'SCUBA-Placed Gravel';
+    document.getElementById('statusDot').style.background = '#2dd4bf';
+
+    document.getElementById('costMetric').textContent = '$18–$25 / m²';
+    document.getElementById('costMetric').style.color = '#fcd34d';
+    document.getElementById('laborMetric').textContent = 'High (SCUBA)';
+    document.getElementById('laborMetric').style.color = '#f59e0b';
+    document.getElementById('retentionMetric').textContent = 'High (88%)';
+    document.getElementById('retentionMetric').style.color = '#4ade80';
+
+    // 9 spots placed by two divers
+    const spotsA = [0.14, 0.24, 0.34, 0.44].map(f => width * f);
+    const spotsB = [0.56, 0.66, 0.76, 0.86].map(f => width * f);
+
+    divers.push({
+      x: -40, y: height * 0.42, dir: 1, speed: 3.1,
+      spots: spotsA, spotIndex: 0, type: 'green_gravel', workTimer: 0, state: 'swimming'
+    });
+    divers.push({
+      x: width + 40, y: height * 0.48, dir: -1, speed: 3.1,
+      spots: spotsB, spotIndex: 0, type: 'green_gravel', workTimer: 0, state: 'swimming'
+    });
   }
 
-  function updateMetrics() {
-    document.getElementById('rockCount').textContent = rocks.length;
-    const maxCapacity = Math.max(1, Math.floor(width / 22));
-    const pct = Math.min(100, Math.round((rocks.length / maxCapacity) * 100));
-    document.getElementById('covVal').textContent = pct + '%';
+  // METHOD 3: Surface Scatter Green Gravel
+  function runSurfaceScatter() {
+    resetReef();
+    activeMode = 'scatter_gg';
+    setActiveButton('btnScatterGG');
+
+    document.getElementById('headline').textContent = 'Surface-Scattered Green Gravel';
+    document.getElementById('subtext').textContent = 'Dropped from the surface without divers — grows at the same rate as diver-placed gravel';
+    document.getElementById('activeMethodLabel').textContent = 'Surface Broadcast (~$6.75/m²)';
+    document.getElementById('statusDot').style.background = '#4ade80';
+
+    document.getElementById('costMetric').textContent = '~$6.75 / m²';
+    document.getElementById('costMetric').style.color = '#4ade80';
+    document.getElementById('laborMetric').textContent = 'Minimal';
+    document.getElementById('laborMetric').style.color = '#4ade80';
+    document.getElementById('retentionMetric').textContent = 'High (86%)';
+    document.getElementById('retentionMetric').style.color = '#4ade80';
+
+    boat = {
+      x: -70,
+      y: surfaceY,
+      speed: 3.8,
+      dropCooldown: 0
+    };
+  }
+
+  function triggerStormSurge() {
+    if (nodes.length === 0) return;
+    stormTimer = 95;
+    // Traditional unanchored transplants detach easily; green gravel rocks stay rooted
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const n = nodes[i];
+      if (n.type === 'traditional' && Math.random() < 0.72) {
+        n.detached = true;
+      } else if (n.type !== 'traditional' && Math.random() < 0.12) {
+        n.detached = true;
+      }
+    }
+  }
+
+  function updateCoverage() {
+    const activeNodes = nodes.filter(n => !n.detached).length;
+    const maxCapacity = 18;
+    const pct = Math.min(100, Math.round((activeNodes / maxCapacity) * 100));
+    const covEl = document.getElementById('coverageMetric');
+    covEl.textContent = pct + '%';
+    covEl.style.color = pct >= 70 ? '#4ade80' : pct >= 35 ? '#2dd4bf' : '#f59e0b';
+  }
+
+  function drawBoat(b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    const bob = Math.sin(time * 4) * 2;
+    ctx.translate(0, bob);
+
+    // Hull
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(-42, -6);
+    ctx.lineTo(46, -6);
+    ctx.lineTo(34, 8);
+    ctx.lineTo(-34, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stripe
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(-36, -2, 74, 3);
+
+    // Cabin
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-14, -18, 24, 12);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-6, -15, 12, 6);
+
+    // Gravel hopper at stern
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(-32, -12, 12, 6);
+
+    ctx.restore();
   }
 
   function drawDiver(d) {
     ctx.save();
     ctx.translate(d.x, d.y);
-    ctx.fillStyle = '#38bdf8';
+    ctx.scale(d.dir, 1);
+
+    // Carry bag (green gravel) or adult kelp bundle (traditional)
+    if (d.type === 'green_gravel') {
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.35)';
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(-2, 14, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(14, 10);
+      ctx.lineTo(30, 16);
+      ctx.stroke();
+    }
+
+    // Wetsuit
+    ctx.fillStyle = '#0ea5e9';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 21, 7, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Tank
     ctx.fillStyle = '#facc15';
-    ctx.fillRect(-10, -11, 16, 5);
+    ctx.fillRect(-10, -11, 15, 5);
+
+    // Arm
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(10, 3);
+    ctx.lineTo(22, d.state === 'planting' ? 14 : 6);
+    ctx.stroke();
+
+    // Head & mask
     ctx.fillStyle = '#e0f2fe';
     ctx.beginPath();
-    ctx.arc(18, -1, 5, 0, Math.PI * 2);
+    ctx.arc(18, -1, 5.5, 0, Math.PI * 2);
     ctx.fill();
-    const kick = Math.sin(time * 6) * 5;
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(19, -3, 4.5, 3.5);
+
+    // Fins
+    const kick = Math.sin(time * 7) * 6;
     ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(-20, 0);
+    ctx.moveTo(-19, 0);
     ctx.lineTo(-32, kick);
     ctx.stroke();
+
     ctx.restore();
+
+    if (Math.random() < 0.16) {
+      bubbles.push({ x: d.x + d.dir * 16, y: d.y - 6, r: 2 + Math.random() * 2 });
+    }
   }
 
-  function drawSproutedKelp(r) {
-    const currentH = r.maxH * r.growth;
-    const segments = 12;
-    const pts = [];
-    for (let s = 0; s <= segments; s++) {
-      const frac = s / segments;
-      const sway = Math.sin(time + r.phase + frac * 3.2) * (14 * frac);
-      pts.push({ x: r.x + sway, y: r.y - currentH * frac });
+  function drawKelpNode(n) {
+    const baseY = height - 26;
+    const stormForce = stormTimer > 0 ? Math.sin(time * 18) * 18 : 0;
+
+    if (n.detached) {
+      n.y -= 1.8;
+      n.x += 2.2;
     }
 
-    // Central kelp stalk
-    ctx.strokeStyle = '#22c55e';
-    ctx.lineWidth = 4;
+    const anchorY = n.detached ? n.y : baseY;
+    const currentH = n.maxH * n.growth;
+    const segments = 14;
+    const pts = [];
+
+    for (let s = 0; s <= segments; s++) {
+      const frac = s / segments;
+      const sway = Math.sin(time + n.phase + frac * 3.2) * (14 * frac) + stormForce * frac;
+      pts.push({ x: n.x + sway, y: anchorY - currentH * frac });
+    }
+
+    // Draw base attachment: Green Gravel stone vs. artificial anchor peg
+    if (n.type === 'traditional') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(n.x - 6, anchorY - 4, 12, 6);
+    } else {
+      // Seeded gravel stone
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.ellipse(n.x, anchorY - 2, 9, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Stipe
+    ctx.strokeStyle = n.type === 'traditional' ? '#84cc16' : '#22c55e';
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
-    for (let s = 1; s < pts.length; s++) {
-      ctx.lineTo(pts[s].x, pts[s].y);
-    }
+    for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s].x, pts[s].y);
     ctx.stroke();
 
-    // Leaf blades
-    if (r.growth > 0.16) {
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.9)';
-      for (let s = 2; s < pts.length; s++) {
-        const dir = (s % 2 === 0) ? 1 : -1;
+    // Realistic kelp blades + gas bladders
+    if (n.growth > 0.16) {
+      for (let s = 2; s < pts.length; s += 2) {
+        const dir = (s % 4 === 0) ? 1 : -1;
         const p = pts[s];
-        const bladeLen = (14 - s * 0.35) * r.growth;
-        const bladeWid = 4 * r.growth;
+        const scale = (0.7 + 0.35 * (1 - s / segments)) * n.growth;
+        const len = 23 * scale, wid = 8 * scale;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(dir * 0.24 + Math.sin(time * 1.4 + n.phase + s) * 0.08);
+
+        ctx.fillStyle = '#4ade80';
         ctx.beginPath();
-        ctx.ellipse(p.x + dir * (bladeLen * 0.75), p.y, bladeLen, bladeWid, dir * 0.35, 0, Math.PI * 2);
+        ctx.arc(dir * 3.2 * scale, -1, 2.5 * scale, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = n.type === 'traditional' ? 'rgba(132, 204, 22, 0.9)' : 'rgba(22, 163, 74, 0.92)';
+        ctx.beginPath();
+        ctx.moveTo(dir * 4.5 * scale, -1);
+        ctx.bezierCurveTo(dir * len * 0.45, -wid * 1.35, dir * len * 0.95, -wid * 0.5, dir * len, wid * 0.45);
+        ctx.bezierCurveTo(dir * len * 0.65, wid * 0.95, dir * len * 0.25, wid * 0.55, dir * 4.5 * scale, -1);
+        ctx.fill();
+        ctx.restore();
       }
+    }
+  }
+
+  function updateSimulation() {
+    // Update surface scattering boat
+    if (boat) {
+      boat.x += boat.speed;
+      boat.dropCooldown--;
+      if (boat.x > 40 && boat.x < width - 40 && boat.dropCooldown <= 0) {
+        boat.dropCooldown = 9;
+        // Scatter 2 green gravel pebbles at a time
+        for (let k = 0; k < 2; k++) {
+          pebbles.push({
+            x: boat.x - 24 + (Math.random() * 16 - 8),
+            y: surfaceY + 8,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: 2.2 + Math.random() * 1.1,
+            rot: Math.random() * Math.PI
+          });
+        }
+      }
+      if (boat.x > width + 80) boat = null;
+      else drawBoat(boat);
+    }
+
+    // Update falling green gravel pebbles
+    for (let i = pebbles.length - 1; i >= 0; i--) {
+      const p = pebbles[i];
+      p.x += p.vx + Math.sin(time * 3 + i) * 0.3;
+      p.y += p.vy;
+      p.rot += 0.06;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Tiny green sporophyte sprout on the rock
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(0, -3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (p.y >= height - 27) {
+        // Check spacing so reef fills cleanly without stacking
+        const tooClose = nodes.some(n => Math.abs(n.x - p.x) < 28);
+        if (!tooClose && p.x > 25 && p.x < width - 25) {
+          nodes.push({
+            x: p.x,
+            y: height - 26,
+            maxH: height * (0.62 + Math.random() * 0.2),
+            growth: 0.12,
+            targetGrowth: 1.0,
+            type: 'scatter_gg',
+            phase: Math.random() * Math.PI * 2,
+            detached: false
+          });
+          updateCoverage();
+        }
+        pebbles.splice(i, 1);
+      }
+    }
+
+    // Update divers
+    for (let i = divers.length - 1; i >= 0; i--) {
+      const d = divers[i];
+      if (d.state === 'swimming') {
+        if (d.spotIndex >= d.spots.length) {
+          d.state = 'leaving';
+        } else {
+          const tx = d.spots[d.spotIndex];
+          const ty = height - 46;
+          const dx = tx - d.x;
+          const dy = ty - d.y;
+          const dist = Math.hypot(dx, dy);
+          if (dx !== 0) d.dir = dx > 0 ? 1 : -1;
+
+          if (dist < 8) {
+            d.state = 'planting';
+            d.workTimer = d.type === 'traditional' ? 28 : 12; // Traditional anchoring takes much longer
+          } else {
+            d.x += (dx / dist) * d.speed;
+            d.y += (dy / dist) * d.speed;
+          }
+        }
+      } else if (d.state === 'planting') {
+        d.workTimer--;
+        if (d.workTimer <= 0) {
+          const sx = d.spots[d.spotIndex];
+          nodes.push({
+            x: sx,
+            y: height - 26,
+            maxH: height * (d.type === 'traditional' ? 0.45 : 0.68),
+            growth: d.type === 'traditional' ? 0.55 : 0.15,
+            targetGrowth: d.type === 'traditional' ? 0.65 : 1.0,
+            type: d.type,
+            phase: Math.random() * Math.PI * 2,
+            detached: false
+          });
+          updateCoverage();
+          d.spotIndex++;
+          d.state = 'swimming';
+        }
+      } else if (d.state === 'leaving') {
+        const exitDir = d.x < width / 2 ? -1 : 1;
+        d.dir = exitDir;
+        d.x += exitDir * 3.4;
+        d.y += (height * 0.35 - d.y) * 0.03;
+        if (d.x < -70 || d.x > width + 70) {
+          divers.splice(i, 1);
+        }
+      }
+      drawDiver(d);
     }
   }
 
   function draw() {
     time += 0.03;
+    if (stormTimer > 0) stormTimer--;
+
     const grad = ctx.createLinearGradient(0, 0, 0, height);
     grad.addColorStop(0, '#0c4a6e');
     grad.addColorStop(1, '#040d14');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = '#13222e';
-    ctx.fillRect(0, height - 28, width, 28);
+    // Ocean surface wave line
+    ctx.strokeStyle = stormTimer > 0 ? 'rgba(244, 63, 94, 0.5)' : 'rgba(125, 211, 252, 0.25)';
+    ctx.lineWidth = stormTimer > 0 ? 3 : 1.5;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 20) {
+      const amp = stormTimer > 0 ? 8 : 2;
+      const y = surfaceY + Math.sin(x * 0.03 + time * 3) * amp;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
 
-    for (let i = divers.length - 1; i >= 0; i--) {
-      const d = divers[i];
-      d.x += d.speed;
-      d.dropTimer++;
-      if (d.dropsLeft > 0 && d.x > 40 && d.x < width - 40 && d.dropTimer % 22 === 0) {
-        d.dropsLeft--;
-        rocks.push({
-          x: d.x + (Math.random() * 16 - 8),
-          y: d.y + 8,
-          targetY: height - 26 - Math.random() * 6,
-          vy: 1.6,
-          settled: false,
-          growth: 0,
-          maxH: height * (0.50 + Math.random() * 0.28),
-          phase: Math.random() * Math.PI * 2
-        });
-        updateMetrics();
+    // Rocky reef bed
+    ctx.fillStyle = '#13222e';
+    ctx.fillRect(0, height - 26, width, 26);
+
+    // Grow and draw outplanted kelp
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const n = nodes[i];
+      if (!n.detached) {
+        n.growth += (n.targetGrowth - n.growth) * 0.025;
       }
-      drawDiver(d);
-      if (d.x > width + 50) divers.splice(i, 1);
+      drawKelpNode(n);
+      if (n.y < -60 || n.x > width + 60) {
+        nodes.splice(i, 1);
+        updateCoverage();
+      }
     }
 
-    rocks.forEach(r => {
-      if (!r.settled) {
-        r.y += r.vy;
-        if (r.y >= r.targetY) {
-          r.y = r.targetY;
-          r.settled = true;
-        }
-      } else if (r.growth < 1) {
-        r.growth = Math.min(1, r.growth + 0.004);
-      }
+    updateSimulation();
 
-      if (r.settled && r.growth > 0.02) {
-        drawSproutedKelp(r);
-      }
-
-      // Gravel pebble
-      ctx.fillStyle = '#4ade80';
+    // Rising bubbles
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.y -= 1.5;
+      b.x += Math.sin(time * 4 + i) * 0.4;
       ctx.beginPath();
-      ctx.ellipse(r.x, r.y, 6, 4, 0, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
-    });
+      if (b.y < surfaceY) bubbles.splice(i, 1);
+    }
 
     requestAnimationFrame(draw);
   }
