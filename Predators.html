@@ -12,7 +12,6 @@
     --text: #e6f4f1;
     --muted: #8ab4c9;
     --accent: #2dd4bf;
-    --purple: #a855f7;
   }
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body {
@@ -37,8 +36,7 @@
     position: absolute; top: 14px; left: 16px;
     background: rgba(15, 37, 55, 0.9); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--muted);
-    pointer-events: none;
-    backdrop-filter: blur(6px);
+    pointer-events: none; backdrop-filter: blur(6px);
   }
 
   footer {
@@ -92,4 +90,351 @@
 </footer>
 
 <script>
-  const canvas =
+  const canvas = document.getElementById('ocean');
+  const ctx = canvas.getContext('2d');
+  let width = 800, height = 500;
+  let kelps = [], urchins = [], divers = [], otters = [], bubbles = [], time = 0;
+
+  function resize() {
+    width = canvas.width = canvas.parentElement.clientWidth || window.innerWidth;
+    height = canvas.height = canvas.parentElement.clientHeight || (window.innerHeight - 110);
+    if (kelps.length === 0) resetBarren();
+  }
+  window.addEventListener('resize', resize);
+
+  function resetBarren() {
+    kelps = []; urchins = []; divers = []; otters = []; bubbles = [];
+    const spacing = 46;
+    const kelpCount = Math.max(6, Math.floor((width - 40) / spacing));
+    for (let i = 0; i < kelpCount; i++) {
+      kelps.push({
+        x: 32 + i * spacing + (Math.random() * 10 - 5),
+        maxH: height * (0.62 + Math.random() * 0.22),
+        growth: 0.08,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    for (let i = 0; i < 28; i++) {
+      urchins.push({
+        x: 28 + Math.random() * (width - 56),
+        y: height - 34 - Math.random() * 8,
+        vx: (Math.random() - 0.5) * 0.35,
+        radius: 12,
+        claimed: false
+      });
+    }
+    updateMetrics();
+  }
+
+  function claimClosestUrchin(x, y) {
+    let best = null, bestDist = Infinity;
+    for (const u of urchins) {
+      if (u.claimed) continue;
+      const d = Math.hypot(u.x - x, u.y - y);
+      if (d < bestDist) { bestDist = d; best = u; }
+    }
+    if (best) best.claimed = true;
+    return best;
+  }
+
+  function removeUrchin(target) {
+    const idx = urchins.indexOf(target);
+    if (idx !== -1) { urchins.splice(idx, 1); updateMetrics(); }
+  }
+
+  function deployDiverCull(quota) {
+    const available = urchins.filter(u => !u.claimed).length;
+    if (available === 0) return;
+    const fromLeft = Math.random() < 0.5;
+    divers.push({
+      x: fromLeft ? -45 : width + 45,
+      y: height * 0.42,
+      dir: fromLeft ? 1 : -1,
+      speed: 3.1,
+      quota: Math.min(quota, available),
+      collected: 0,
+      target: null,
+      state: 'hunting',
+      pauseTimer: 0
+    });
+  }
+
+  function reintroduceOtters() {
+    const available = urchins.filter(u => !u.claimed).length;
+    const otterCount = otters.length === 0 ? 2 : 1;
+    const perOtter = Math.ceil(Math.min(12, available) / otterCount);
+    for (let i = 0; i < otterCount; i++) {
+      const fromLeft = (i % 2 === 0);
+      otters.push({
+        x: fromLeft ? -50 : width + 50,
+        y: 36 + i * 14,
+        dir: fromLeft ? 1 : -1,
+        speed: 3.4,
+        quota: perOtter,
+        target: null,
+        hasUrchin: false,
+        eatTimer: 0,
+        state: available > 0 ? 'diving' : 'patrol',
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (let i = urchins.length - 1; i >= 0; i--) {
+      if (Math.hypot(mx - urchins[i].x, my - urchins[i].y) <= urchins[i].radius + 10) {
+        urchins.splice(i, 1);
+        updateMetrics();
+        break;
+      }
+    }
+  });
+
+  function updateMetrics() {
+    document.getElementById('urchinCount').textContent = urchins.length;
+    const targetCanopy = Math.max(0.08, 1 - urchins.length / 30);
+    document.getElementById('canopyVal').textContent = Math.round(targetCanopy * 100) + '%';
+  }
+
+  function drawGiantKelp(k) {
+    const baseY = height - 26;
+    const currentH = k.maxH * k.growth;
+    const segments = 16;
+    const pts = [];
+    for (let s = 0; s <= segments; s++) {
+      const frac = s / segments;
+      const sway = Math.sin(time + k.phase + frac * 3.3) * (15 * frac);
+      pts.push({ x: k.x + sway, y: baseY - currentH * frac });
+    }
+
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(k.x - 8, baseY + 2);
+    ctx.lineTo(k.x, baseY - 4);
+    ctx.lineTo(k.x + 8, baseY + 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let s = 1; s < pts.length; s++) ctx.lineTo(pts[s].x, pts[s].y);
+    ctx.stroke();
+
+    if (k.growth > 0.14) {
+      for (let s = 2; s < pts.length; s += 2) {
+        const dir = (s % 4 === 0) ? 1 : -1;
+        const p = pts[s];
+        const scale = (0.72 + 0.38 * (1 - s / segments)) * k.growth;
+        const len = 25 * scale, wid = 8.5 * scale;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(dir * 0.24 + Math.sin(time * 1.4 + k.phase + s) * 0.08);
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(dir * 3.5 * scale, -1, 2.7 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(22, 163, 74, 0.92)';
+        ctx.beginPath();
+        ctx.moveTo(dir * 5 * scale, -1);
+        ctx.bezierCurveTo(dir * len * 0.45, -wid * 1.35, dir * len * 0.95, -wid * 0.5, dir * len, wid * 0.45);
+        ctx.bezierCurveTo(dir * len * 0.65, wid * 0.95, dir * len * 0.25, wid * 0.55, dir * 5 * scale, -1);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawUrchin(u) {
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    ctx.strokeStyle = '#a855f7';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 14; i++) {
+      const angle = (Math.PI * 2 * i) / 14 + time * 0.25;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(angle) * (u.radius + 5), Math.sin(angle) * (u.radius + 5));
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#581c87';
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDiver(d) {
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(d.dir, 1);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(-4, 14, 7 + Math.min(5, d.collected), 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    if (d.collected > 0) {
+      ctx.fillStyle = '#9333ea';
+      ctx.beginPath();
+      ctx.arc(-4, 14, 4 + Math.min(4, d.collected * 0.7), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath(); ctx.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-11, -11, 16, 5);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(10, 3); ctx.lineTo(22, d.state === 'grabbing' ? 14 : 7); ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath(); ctx.arc(18, -1, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(19, -3, 4.5, 3.5);
+    const kick = Math.sin(time * 7) * 6;
+    ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-33, kick); ctx.stroke();
+    ctx.restore();
+    if (Math.random() < 0.18) bubbles.push({ x: d.x + d.dir * 16, y: d.y - 6, r: 2 + Math.random() * 2 });
+  }
+
+  function drawOtter(o) {
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    if (o.state === 'floating' || o.state === 'patrol') {
+      ctx.translate(0, Math.sin(time * 2.5 + o.phase) * 2.5);
+      ctx.scale(o.dir, 1);
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.ellipse(-24, 2, 11, 3.5, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.ellipse(0, 2, 19, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath(); ctx.ellipse(-1, -1, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d6d3d1';
+      ctx.beginPath(); ctx.arc(18, -2, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath(); ctx.arc(21, -4, 1.5, 0, Math.PI * 2); ctx.arc(19, -4, 1.2, 0, Math.PI * 2); ctx.fill();
+      if (o.hasUrchin) {
+        ctx.fillStyle = '#9333ea';
+        ctx.beginPath(); ctx.arc(2, -7, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else {
+      const angle = Math.atan2(o.vy || 0, Math.abs(o.vx || 1)) * 0.6;
+      ctx.scale(o.dir, 1); ctx.rotate(angle);
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath(); ctx.ellipse(-25, 0, 12, 3.5, Math.sin(time * 8) * 0.25, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.ellipse(0, 0, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d6d3d1';
+      ctx.beginPath(); ctx.arc(18, -1, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function updateDivers() {
+    for (let i = divers.length - 1; i >= 0; i--) {
+      const d = divers[i];
+      if (d.state === 'hunting') {
+        if (!d.target || !urchins.includes(d.target)) {
+          d.target = d.quota > 0 ? claimClosestUrchin(d.x, d.y) : null;
+          if (!d.target) d.state = 'leaving';
+        }
+        if (d.target) {
+          const dx = d.target.x - d.x, dy = (d.target.y - 18) - d.y;
+          const dist = Math.hypot(dx, dy);
+          if (dx !== 0) d.dir = dx > 0 ? 1 : -1;
+          if (dist < 10) { d.state = 'grabbing'; d.pauseTimer = 14; }
+          else { d.x += (dx / dist) * d.speed; d.y += (dy / dist) * d.speed; }
+        }
+      } else if (d.state === 'grabbing') {
+        if (--d.pauseTimer <= 0) {
+          if (d.target) { removeUrchin(d.target); d.target = null; }
+          d.quota--; d.collected++;
+          d.state = d.quota > 0 ? 'hunting' : 'leaving';
+        }
+      } else if (d.state === 'leaving') {
+        const exitDir = d.x < width / 2 ? -1 : 1;
+        d.dir = exitDir;
+        d.x += exitDir * (d.speed + 0.6);
+        d.y += (height * 0.35 - d.y) * 0.03;
+        if (d.x < -70 || d.x > width + 70) divers.splice(i, 1);
+      }
+      drawDiver(d);
+    }
+  }
+
+  function updateOtters() {
+    for (const o of otters) {
+      if (o.state === 'diving') {
+        if (!o.target || !urchins.includes(o.target)) {
+          o.target = o.quota > 0 ? claimClosestUrchin(o.x, o.y) : null;
+          if (!o.target) o.state = 'patrol';
+        }
+        if (o.target) {
+          const dx = o.target.x - o.x, dy = (o.target.y - 12) - o.y;
+          const dist = Math.hypot(dx, dy);
+          o.vx = (dx / dist) * o.speed; o.vy = (dy / dist) * o.speed;
+          if (dx !== 0) o.dir = dx > 0 ? 1 : -1;
+          if (dist < 12) {
+            removeUrchin(o.target); o.target = null; o.quota--; o.hasUrchin = true; o.state = 'surfacing';
+          } else { o.x += o.vx; o.y += o.vy; }
+        }
+      } else if (o.state === 'surfacing') {
+        const dy = 34 - o.y;
+        o.vx = o.dir * 1.2; o.vy = Math.sign(dy) * Math.min(Math.abs(dy), o.speed);
+        o.x = Math.max(45, Math.min(width - 45, o.x + o.vx)); o.y += o.vy;
+        if (Math.abs(dy) < 4) { o.y = 34; o.state = 'floating'; o.eatTimer = 42; }
+      } else if (o.state === 'floating') {
+        if (--o.eatTimer <= 0) {
+          o.hasUrchin = false;
+          o.state = (o.quota > 0 && urchins.some(u => !u.claimed)) ? 'diving' : 'patrol';
+        }
+      } else if (o.state === 'patrol') {
+        o.y += (34 - o.y) * 0.05;
+        o.x += o.dir * 0.9;
+        if (o.x < 50) o.dir = 1;
+        if (o.x > width - 50) o.dir = -1;
+      }
+      drawOtter(o);
+    }
+  }
+
+  function draw() {
+    time += 0.03;
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, '#0c4a6e'); grad.addColorStop(1, '#040d14');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.18)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 34); ctx.lineTo(width, 34); ctx.stroke();
+
+    ctx.fillStyle = '#13222e'; ctx.fillRect(0, height - 28, width, 28);
+
+    const targetGrowth = Math.max(0.08, 1 - urchins.length / 30);
+    kelps.forEach(k => { k.growth += (targetGrowth - k.growth) * 0.03; drawGiantKelp(k); });
+
+    urchins.forEach(u => {
+      if (!u.claimed) { u.x += u.vx; if (u.x < 24 || u.x > width - 24) u.vx *= -1; }
+      drawUrchin(u);
+    });
+
+    updateDivers();
+    updateOtters();
+
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i]; b.y -= 1.6; b.x += Math.sin(time * 4 + i) * 0.4;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      if (b.y < 34) bubbles.splice(i, 1);
+    }
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  draw();
+</script>
+</body>
+</html>
