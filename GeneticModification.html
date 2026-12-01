@@ -24,7 +24,6 @@
     padding: 12px; gap: 10px;
   }
 
-  /* Main Ecosystem Viewport Card */
   .viewport-card {
     position: relative; background: var(--card); border: 1px solid var(--border);
     border-radius: 14px; overflow: hidden; flex: 1; min-height: 220px;
@@ -46,7 +45,6 @@
   .status-header h1 { margin: 0; font-size: 18px; font-weight: 700; color: #fff; }
   .status-header p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
 
-  /* Genetic Cell Lab Overlay */
   .cell-lab {
     position: absolute; top: 76px; left: 18px; width: 162px;
     background: rgba(11, 22, 31, 0.88); border: 1px solid var(--border);
@@ -80,7 +78,6 @@
     transition: width 0.35s ease;
   }
 
-  /* Quick Scenario Pills in Viewport */
   .quick-scenarios {
     position: absolute; top: 14px; right: 16px;
     display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
@@ -95,118 +92,4 @@
   .pill-btn.heat { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
   .pill-btn.heat:hover { background: rgba(245, 158, 11, 0.15); border-color: var(--warn); }
   .pill-btn.edit { border-color: rgba(45, 212, 191, 0.5); color: var(--accent); }
-  .pill-btn.edit:hover { background: rgba(45, 212, 191, 0.15); border-color: var(--accent); }
-
-  /* Thermal Protection Allele Pill */
-  .allele-status {
-    position: absolute; bottom: 14px; right: 16px;
-    background: rgba(11, 22, 31, 0.9); border: 1px solid var(--border);
-    border-radius: 10px; padding: 6px 12px;
-    display: flex; align-items: center; gap: 10px;
-    backdrop-filter: blur(6px);
-  }
-  .allele-status span { font-size: 11px; font-weight: 600; color: var(--muted); }
-  .badge {
-    padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700;
-    background: #1e3545; color: var(--muted); transition: 0.25s;
-  }
-  .badge.partial { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
-  .badge.active { background: #22c55e; color: #052e16; }
-
-  /* Metrics Row */
-  .metrics-bar {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-  }
-  .metric-box {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 12px; text-align: center;
-  }
-  .metric-box span {
-    display: block; font-size: 10px; text-transform: uppercase;
-    letter-spacing: 0.5px; color: var(--muted); margin-bottom: 2px;
-  }
-  .metric-box strong { font-size: 16px; font-weight: 700; color: #fff; }
-
-  /* Bottom Controls & Promoter SNP Sequencer */
-  .sequencer-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px 16px;
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  .seq-top {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  }
-  .seq-top h2 { margin: 0; font-size: 13px; font-weight: 700; color: #fff; }
-  .seq-top p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
-
-  .base-row {
-    display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
-  }
-  .base-btn {
-    background: #0a151e; border: 1.5px solid var(--border); border-radius: 8px;
-    padding: 6px 2px; text-align: center; cursor: default; transition: 0.15s;
-    opacity: 0.65;
-  }
-  .base-btn.target {
-    border-style: dashed; border-color: var(--warn); cursor: pointer; opacity: 1;
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.12);
-  }
-  .base-btn.target:hover {
-    border-color: var(--accent); transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(45, 212, 191, 0.25);
-  }
-  .base-btn.mutated {
-    border-style: solid; border-color: var(--green); opacity: 1;
-    background: rgba(74, 222, 128, 0.16);
-    box-shadow: 0 0 12px rgba(74, 222, 128, 0.2);
-  }
-  .base-btn small { display: block; font-size: 9px; color: var(--muted); margin-bottom: 1px; }
-  .base-btn strong { font-size: 14px; color: #fff; }
-  .base-btn.target strong { color: #fcd34d; }
-  .base-btn.mutated strong { color: var(--green); }
-
-  .temp-controls {
-    display: flex; align-items: center; gap: 12px;
-    padding-top: 8px; border-top: 1px solid var(--border);
-  }
-  .temp-controls label { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--text); }
-  .temp-controls input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
-  .reset-btn {
-    padding: 5px 10px; background: transparent; color: var(--muted);
-    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 11px;
-    transition: 0.15s;
-  }
-  .reset-btn:hover { color: #fff; border-color: #fff; }
-</style>
-</head>
-<body>
-
-<div class="viewport-card">
-  <canvas id="ocean"></canvas>
-
-  <div class="status-header">
-    <div class="status-pill"><span class="status-dot" id="statusDot"></span> OCEAN ECOSYSTEM STATUS</div>
-    <h1 id="canopyHeadline">Healthy Kelp Canopy</h1>
-    <p id="canopySub">Normal ocean baseline — kelp thriving</p>
-  </div>
-
-  <div class="quick-scenarios">
-    <button class="pill-btn heat" onclick="triggerHeatwave()">1. Test Marine Heatwave (22.5°C)</button>
-    <button class="pill-btn edit" onclick="applyAllEdits()">2. Edit Hsp70 Gene</button>
-  </div>
-
-  <div class="cell-lab">
-    <h3>Genetic Cell Lab</h3>
-    <div class="ring-wrap">
-      <svg viewBox="0 0 100 100">
-        <circle class="ring-bg" cx="50" cy="50" r="42" />
-        <circle class="ring-fg" id="ringFg" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" />
-      </svg>
-      <div class="ring-title">Hsp70 Allele</div>
-      <div class="ring-sub" id="modPctLabel">0% Modified</div>
-    </div>
-    <div class="lab-bar"><div class="lab-bar-fill" id="labBarFill"></div></div>
-  </div>
-
-  <div class="allele-status">
-    <span>Thermal Protection Allele</span>
+  .pill-
